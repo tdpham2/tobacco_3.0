@@ -1,23 +1,23 @@
 from __future__ import print_function
-from ciftemplate2graph import ct2g
-from vertex_edge_assign import vertex_assign, assign_node_vecs2edges
-from cycle_cocyle import cycle_cocyle, Bstar_alpha
-from bbcif_properties import cncalc, bbelems
-from SBU_geometry import SBU_coords
-from scale import scale
-from scaled_embedding2coords import omega2coords
-from place_bbs import scaled_node_and_edge_vectors, place_nodes, place_edges
-from remove_net_charge import fix_charges
-from remove_dummy_atoms import remove_Fr
-from adjust_edges import adjust_edges
-from write_cifs import write_check_cif, write_cif, bond_connected_components, distance_search_bond, fix_bond_sym, merge_catenated_cifs
-from scale_animation import scaling_callback_animation, write_scaling_callback_animation, animate_objective_minimization
+from .ciftemplate2graph import ct2g
+from .vertex_edge_assign import vertex_assign, assign_node_vecs2edges
+from .cycle_cocyle import cycle_cocyle, Bstar_alpha
+from .bbcif_properties import cncalc, bbelems
+from .SBU_geometry import SBU_coords
+from .scale import scale
+from .scaled_embedding2coords import omega2coords
+from .place_bbs import scaled_node_and_edge_vectors, place_nodes, place_edges
+from .remove_net_charge import fix_charges
+from .remove_dummy_atoms import remove_Fr
+from .adjust_edges import adjust_edges
+from .write_cifs import write_check_cif, write_cif, bond_connected_components, distance_search_bond, fix_bond_sym, merge_catenated_cifs
+from .scale_animation import scaling_callback_animation, write_scaling_callback_animation, animate_objective_minimization
 
 # MODIFIED 2026-07-07: pluggable I/O seam; SOURCE/SINK default to the
 # filesystem, preserving the classic `python tobacco.py` behavior.
-from cif_io import SOURCE, SINK
+from .cif_io import SOURCE, SINK, set_source, set_sink, DirCifSource, DirCifSink
 
-import configuration
+from . import configuration
 import os
 import re
 import numpy as np
@@ -423,22 +423,58 @@ def run_tobacco_parallel(templates, CHARGES):
 	pool.close()
 	pool.join()
 
-def _cli_main():
+def _cli_main(argv=None):
 	# MODIFIED 2026-07-07: extracted from the __main__ block so it can also
-	# serve as the `tobacco` console entry point (see pyproject.toml). Behavior
-	# is unchanged: read templates/nodes/edges from cwd, write to output_cifs/.
+	# serve as the `tobacco` console entry point (see pyproject.toml).
+	# MODIFIED: accepts --templates/--nodes/--edges/--out path flags. Defaults
+	# reproduce the classic cwd behavior (read ./templates ./nodes ./edges,
+	# write ./output_cifs) so `tobacco` with no args is unchanged. The chosen
+	# directories are installed on the pluggable I/O seam via set_source/set_sink,
+	# so every reader/writer routes through them without further changes.
+	import argparse
+
+	parser = argparse.ArgumentParser(
+		prog='tobacco',
+		description='Build MOF structures from topology templates and building blocks.')
+	parser.add_argument('--templates', default='templates',
+						help='directory of template CIFs (default: ./templates)')
+	parser.add_argument('--nodes', default='nodes',
+						help='directory of node CIFs (default: ./nodes)')
+	parser.add_argument('--edges', default='edges',
+						help='directory of edge CIFs (default: ./edges)')
+	parser.add_argument('--out', default='output_cifs',
+						help='output directory for generated CIFs (default: ./output_cifs)')
+	args = parser.parse_args(argv)
+
+	# Route inputs/outputs to the chosen directories via the I/O seam.
+	roots = {'templates': args.templates, 'nodes': args.nodes, 'edges': args.edges}
+	set_source(DirCifSource(roots=roots))
+	set_sink(DirCifSink(roots={'output_cifs': args.out, 'check_cifs': args.out}))
 
 	start_time = time.time()
 
-	for d in ['templates', 'nodes', 'edges']:
+	for d in (args.templates, args.nodes, args.edges):
 		try:
-			os.remove(os.path.join(d,'.DS_Store'))
+			os.remove(os.path.join(d, '.DS_Store'))
 		except:
 			pass
 
-	templates = sorted(os.listdir('templates'))
+	templates = sorted(SOURCE.listdir('templates'))
 
 	if RUN_PARALLEL:
+		# NOTE: multiprocessing workers (spawn on macOS/Windows) re-import this
+		# module with the default filesystem roots and do NOT inherit the
+		# set_source/set_sink installed above. Parallel runs therefore only
+		# honor custom --templates/--nodes/--edges/--out paths that coincide
+		# with the cwd layout. Non-default paths require the serial path.
+		non_default = (args.templates, args.nodes, args.edges, args.out) != (
+			'templates', 'nodes', 'edges', 'output_cifs')
+		if non_default:
+			raise SystemExit(
+				"RUN_PARALLEL does not support custom --templates/--nodes/"
+				"--edges/--out paths (worker processes cannot see them). "
+				"Set RUN_PARALLEL=False or run from a directory using the "
+				"default ./templates ./nodes ./edges ./output_cifs layout.")
 		run_tobacco_parallel(templates, CHARGES)
 	else:
 		run_tobacco_serial(templates, CHARGES)

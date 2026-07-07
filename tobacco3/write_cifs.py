@@ -2,22 +2,22 @@ from __future__ import print_function
 import numpy as np
 import re
 import os
-from ciftemplate2graph import isvert
+from .ciftemplate2graph import isvert
 from itertools import combinations
 import datetime
 import networkx as nx
-from bbcif_properties import iscoord, isbond
+from .bbcif_properties import iscoord, isbond
 
 # MODIFIED 2026-07-07: all CIF reads/writes go through the pluggable I/O seam
 # (cif_io.SOURCE / cif_io.SINK) so runs can be fully in-memory. Also split the
 # output writer into a pure render_cif(...) -> str plus a SINK.write, fixed the
 # os.join -> os.path.join typo in write_check_cif, and reworked the catenation
 # merge to operate over the sink instead of globbing/removing files on disk.
-from cif_io import SOURCE, SINK
+from .cif_io import SOURCE, SINK
 
 # MODIFIED 2026-07-07: nn/nl/PBC3DF moved to shared tobacco_utils and
 # re-exported here (scale_animation imports PBC3DF from this module).
-from tobacco_utils import nn, nl, PBC3DF
+from .tobacco_utils import nn, nl, PBC3DF
 
 def PBC3DF_sym(vec1, vec2):
 

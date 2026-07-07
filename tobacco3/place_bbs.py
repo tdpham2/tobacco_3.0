@@ -1,7 +1,7 @@
 import numpy as np
 from numpy.linalg import norm
-from bbcif_properties import bb2array, X_vecs, bbbonds, bbcharges
-from Bio import SVDSuperimposer
+from .bbcif_properties import bb2array, X_vecs, bbbonds, bbcharges
+from .Bio import SVDSuperimposer
 
 import itertools
 import re

@@ -4,7 +4,32 @@ This is a modified distribution of ToBaCCo 3.0 (original © 2019 Ryther Anderson
 GPLv3). Per GPLv3 §5(a), changes are recorded here with dates. All modifications
 remain licensed under GPLv3.
 
-## Unreleased
+## 3.1.0 — package refactor
+
+### 2026-07-07 (importable package layout)
+- **Changed** the flat top-level modules into a real package `tobacco3/`. The
+  pipeline and API modules (`api`, `config`, `cif_io`, `scale`, `place_bbs`,
+  `Bio`, ...) now live under `tobacco3/` with a package `__init__.py` and
+  relative (`from .module import ...`) imports. Generic module names no longer
+  pollute the global top-level namespace.
+- **Migration** (external code only): old flat imports were intentionally
+  removed. The one-line rule — public symbols `import X` → `from tobacco3
+  import X`; internal modules `from mod import Y` → `from tobacco3.mod import Y`.
+  The full old→new map for all 20 modules is in [`MIGRATION.md`](MIGRATION.md).
+  Most callers only need `from tobacco3 import generate_mof, TobaccoConfig`.
+- **Changed** `pyproject.toml` from an explicit `py-modules` list to
+  `[tool.setuptools.packages.find] include = ["tobacco3*"]`; console script is
+  now `tobacco3.tobacco:_cli_main`; version bumped to `3.1.0`.
+- **Added** `matplotlib` to `dependencies` (imported eagerly via
+  `scale_animation`; a fresh install previously failed `import tobacco3`).
+- **Added** `--templates/--nodes/--edges/--out` flags to the `tobacco` CLI
+  (`_cli_main`); defaults reproduce the classic cwd layout, so no-arg runs are
+  unchanged. Paths are wired through the I/O seam via `set_source`/`set_sink`.
+  `RUN_PARALLEL` rejects non-default paths (spawned workers cannot see the
+  runtime-installed source/sink).
+- **Changed** `tests/test_golden.py` to invoke `python -m tobacco3.tobacco`
+  with the new path flags instead of copying sources and running
+  `python tobacco.py`. Test/demo imports updated to `from tobacco3 import ...`.
 
 ### 2026-07-07 (modern-dependency compatibility)
 - **Fixed** networkx 3.5+ incompatibility that crashed the whole pipeline

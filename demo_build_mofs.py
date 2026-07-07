@@ -36,8 +36,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from api import generate_mof, BuildingBlock, Template
-from config import TobaccoConfig
+from tobacco3 import generate_mof, BuildingBlock, Template
+from tobacco3 import TobaccoConfig
 
 FIXTURES = os.path.join(HERE, "tests", "fixtures")
 
