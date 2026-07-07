@@ -3,8 +3,8 @@
 """TobaccoConfig defaults must stay in sync with the legacy configuration.py."""
 from dataclasses import fields
 
-import configuration
-from config import TobaccoConfig
+from tobacco3 import configuration
+from tobacco3 import TobaccoConfig
 
 
 def test_defaults_match_legacy_module():

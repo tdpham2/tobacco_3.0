@@ -37,11 +37,11 @@ import io
 import os
 from dataclasses import dataclass, field
 
-import configuration  # noqa: F401  (ensures back-compat module import path works)
-import tobacco
-from config import TobaccoConfig
-from cif_io import MemCifSource, MemCifSink, use_io
-from write_cifs import cif_read_text
+from . import configuration  # noqa: F401  (ensures back-compat module import path works)
+from . import tobacco
+from .config import TobaccoConfig
+from .cif_io import MemCifSource, MemCifSink, use_io
+from .write_cifs import cif_read_text
 
 
 # --------------------------------------------------------------------------- #

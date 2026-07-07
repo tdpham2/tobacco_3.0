@@ -19,7 +19,7 @@ GOLDEN = os.path.join(HERE, "golden", "output_cifs")
 
 
 def _inputs():
-    from api import BuildingBlock, Template
+    from tobacco3 import BuildingBlock, Template
     template = Template.from_cif(os.path.join(FIXTURES, "templates", "dmc.cif"))
     nodes = [BuildingBlock.from_cif(os.path.join(FIXTURES, "nodes", f))
              for f in sorted(os.listdir(os.path.join(FIXTURES, "nodes")))]
@@ -29,7 +29,7 @@ def _inputs():
 
 
 def test_generate_mof_matches_golden():
-    from api import generate_mof
+    from tobacco3 import generate_mof
     template, nodes, edges = _inputs()
 
     results = generate_mof(template, nodes, edges)
@@ -54,7 +54,7 @@ def test_generate_mof_matches_golden():
 
 def test_generate_mof_writes_no_files(tmp_path, monkeypatch):
     """Run from an empty scratch dir with in-memory inputs; assert it stays empty."""
-    from api import generate_mof, BuildingBlock, Template
+    from tobacco3 import generate_mof, BuildingBlock, Template
 
     # Load input text BEFORE chdir, then hand objects to the API.
     template, nodes, edges = _inputs()

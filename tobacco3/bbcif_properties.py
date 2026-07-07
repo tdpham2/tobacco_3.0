@@ -5,7 +5,7 @@ import os
 # MODIFIED 2026-07-07: readers now pull CIF text from the pluggable I/O seam
 # (cif_io.SOURCE) instead of open(os.path.join(direc, cifname)), enabling
 # filesystem-independent runs. Default behavior is unchanged.
-from cif_io import SOURCE
+from .cif_io import SOURCE
 
 PT = ['H' , 'He', 'Li', 'Be', 'B' , 'C' , 'N' , 'O' , 'F' , 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P' , 'S' , 'Cl', 'Ar',
 	  'K' , 'Ca', 'Sc', 'Ti', 'V' , 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn', 'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr',
@@ -16,7 +16,7 @@ PT = ['H' , 'He', 'Li', 'Be', 'B' , 'C' , 'N' , 'O' , 'F' , 'Ne', 'Na', 'Mg', 'A
 
 # MODIFIED 2026-07-07: nn/nl/PBC3DF moved to shared tobacco_utils (were
 # duplicated verbatim across three modules).
-from tobacco_utils import nn, nl, PBC3DF
+from .tobacco_utils import nn, nl, PBC3DF
 
 def isfloat(value):
 	"""

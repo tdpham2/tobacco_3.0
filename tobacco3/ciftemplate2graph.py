@@ -6,7 +6,7 @@ import networkx as nx
 
 # MODIFIED 2026-07-07: template CIF is read via the pluggable I/O seam
 # (cif_io.SOURCE) so templates need not live on disk. Default unchanged.
-from cif_io import SOURCE
+from .cif_io import SOURCE
 
 vertices = ('V' , 'Er', 'Ti', 'Ce', 'S',
 			'H' , 'He', 'Li', 'Be', 'B',
@@ -27,7 +27,7 @@ def isfloat(value):
 		return False
 
 # MODIFIED 2026-07-07: nn/nl/PBC3DF moved to shared tobacco_utils.
-from tobacco_utils import nn, nl, PBC3DF
+from .tobacco_utils import nn, nl, PBC3DF
 
 def isvert(line):
 	"""

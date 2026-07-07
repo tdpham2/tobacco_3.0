@@ -3,9 +3,9 @@ import os
 import itertools
 import numpy as np
 from numpy.linalg import norm
-from bbcif_properties import X_vecs
-from place_bbs import superimpose, mag_superimpose
-from ciftemplate2graph import node_vecs
+from .bbcif_properties import X_vecs
+from .place_bbs import superimpose, mag_superimpose
+from .ciftemplate2graph import node_vecs
 import warnings
 
 def vertex_assign(TG, TVT, node_cns, unit_cell, USNA, SYM_TOL, ALL_NODE_COMBINATIONS):

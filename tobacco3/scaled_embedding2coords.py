@@ -2,10 +2,10 @@ import numpy as np
 import networkx as nx
 import re
 import os
-from ciftemplate2graph import isvert
+from .ciftemplate2graph import isvert
 
 # MODIFIED 2026-07-07: template read + check-file write go through the I/O seam.
-from cif_io import SOURCE, SINK
+from .cif_io import SOURCE, SINK
 
 def omega2coords(start, TG, sc_omega_plus, uc_params, num_vertices, template, g, CHECK):
 

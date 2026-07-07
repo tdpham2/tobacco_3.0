@@ -18,7 +18,6 @@ residual charge (coords/bonds/cell are deterministic).
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import sys
 
@@ -31,27 +30,33 @@ REPO = os.path.dirname(HERE)
 FIXTURES = os.path.join(HERE, "fixtures")
 GOLDEN = os.path.join(HERE, "golden", "output_cifs")
 
-# Source modules copied into the sandbox to run the CLI entry point.
-_SRC_PY = [f for f in os.listdir(REPO) if f.endswith(".py")]
-
 
 def _run_pipeline_in_sandbox(tmp_path):
-    """Copy sources + fixtures into tmp_path and run `python tobacco.py`."""
-    for f in _SRC_PY:
-        shutil.copy(os.path.join(REPO, f), tmp_path)
-    for d in ("templates", "nodes", "edges"):
-        shutil.copytree(os.path.join(FIXTURES, d), os.path.join(tmp_path, d))
-    os.mkdir(os.path.join(tmp_path, "output_cifs"))
+    """Run the CLI (`python -m tobacco3.tobacco`) against the fixture inputs,
+    writing to an isolated tmp output dir. The new --templates/--nodes/--edges/
+    --out flags mean we no longer copy source files around; we invoke the
+    installed/importable package directly."""
+    out_dir = os.path.join(tmp_path, "output_cifs")
+    os.mkdir(out_dir)
+
+    env = dict(os.environ)
+    # Ensure the package is importable when running from REPO without install.
+    env["PYTHONPATH"] = REPO + os.pathsep + env.get("PYTHONPATH", "")
 
     proc = subprocess.run(
-        [sys.executable, "tobacco.py"],
-        cwd=tmp_path,
+        [sys.executable, "-m", "tobacco3.tobacco",
+         "--templates", os.path.join(FIXTURES, "templates"),
+         "--nodes", os.path.join(FIXTURES, "nodes"),
+         "--edges", os.path.join(FIXTURES, "edges"),
+         "--out", out_dir],
+        cwd=REPO,
+        env=env,
         capture_output=True,
         text=True,
         timeout=300,
     )
-    assert proc.returncode == 0, f"tobacco.py failed:\n{proc.stdout[-2000:]}\n{proc.stderr[-2000:]}"
-    return os.path.join(tmp_path, "output_cifs")
+    assert proc.returncode == 0, f"tobacco failed:\n{proc.stdout[-2000:]}\n{proc.stderr[-2000:]}"
+    return out_dir
 
 
 def test_cli_reproduces_golden(tmp_path):
