@@ -2,6 +2,11 @@ import re
 import numpy as np
 import os
 
+# MODIFIED 2026-07-07: readers now pull CIF text from the pluggable I/O seam
+# (cif_io.SOURCE) instead of open(os.path.join(direc, cifname)), enabling
+# filesystem-independent runs. Default behavior is unchanged.
+from cif_io import SOURCE
+
 PT = ['H' , 'He', 'Li', 'Be', 'B' , 'C' , 'N' , 'O' , 'F' , 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P' , 'S' , 'Cl', 'Ar',
 	  'K' , 'Ca', 'Sc', 'Ti', 'V' , 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn', 'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr',
 	  'Rb', 'Sr', 'Y' , 'Zr', 'Nb', 'Mo', 'Tc', 'Ru', 'Rh', 'Pd', 'Ag', 'Cd', 'In', 'Sn', 'Sb', 'Te', 'I' , 'Xe',
@@ -9,11 +14,9 @@ PT = ['H' , 'He', 'Li', 'Be', 'B' , 'C' , 'N' , 'O' , 'F' , 'Ne', 'Na', 'Mg', 'A
 	  'Ra', 'La', 'Ce', 'Pr', 'Nd', 'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb', 'Lu', 'Ac', 'Th', 
 	  'Pa', 'U' , 'Np', 'Pu', 'Am', 'Cm', 'Bk', 'Cf', 'Es', 'Fm', 'Md', 'No', 'Lr', 'FG', 'X' ]
 
-def nn(string):
-	return re.sub('[^a-zA-Z]','', string)
-
-def nl(string):
-	return re.sub('[^0-9]','', string)
+# MODIFIED 2026-07-07: nn/nl/PBC3DF moved to shared tobacco_utils (were
+# duplicated verbatim across three modules).
+from tobacco_utils import nn, nl, PBC3DF
 
 def isfloat(value):
 	"""
@@ -43,38 +46,9 @@ def isbond(line):
 	else:
 		return False
 
-def PBC3DF(c1, c2):
-    """
-        c1 and c2 are coordinates, either numpy arrays or lists
-    """
-    diffa = c1[0] - c2[0]
-    diffb = c1[1] - c2[1]
-    diffc = c1[2] - c2[2]
-
-    if diffa > 0.5:
-        c2[0] = c2[0] + 1.0
-    elif diffa < -0.5:
-        c2[0] = c2[0] - 1.0
-    
-    if diffb > 0.5:
-        c2[1] = c2[1] + 1.0
-    elif diffb < -0.5:
-        c2[1] = c2[1] - 1.0
- 
-    if diffc > 0.5:
-        c2[2] = c2[2] + 1.0
-    elif diffc < -0.5:
-        c2[2] = c2[2] - 1.0
-    
-    return c2
-
 def bbelems(cifname, direc):
 
-	path = os.path.join(direc, cifname)
-
-	with open(path, 'r') as cif:
-		cif = cif.read()
-		cif = filter(None, cif.split('\n'))
+	cif = SOURCE.read_lines(direc, cifname)
 
 	elems = []
 	elems_append = elems.append
@@ -99,11 +73,7 @@ def bbelems(cifname, direc):
 
 def bb2array(cifname, direc):
 
-	path = os.path.join(direc, cifname)
-
-	with open(path, 'r') as cif:
-		cif = cif.read()
-		cif = filter(None, cif.split('\n'))
+	cif = SOURCE.read_lines(direc, cifname)
 
 	fcoords = []
 	fcoords_append = fcoords.append
@@ -148,11 +118,7 @@ def bb2array(cifname, direc):
 
 def bbbonds(cifname, direc):
 
-	path = os.path.join(direc, cifname)
-
-	with open(path, 'r') as cif:
-		cif = cif.read()
-		cif = filter(None, cif.split('\n'))
+	cif = SOURCE.read_lines(direc, cifname)
 
 	bonds = []
 	bonds_append = bonds.append
@@ -165,11 +131,7 @@ def bbbonds(cifname, direc):
 
 def X_vecs(cifname, direc, label):
 
-	path = os.path.join(direc, cifname)
-
-	with open(path, 'r') as cif:
-		cif = cif.read()
-		cif = filter(None, cif.split('\n'))
+	cif = SOURCE.read_lines(direc, cifname)
 
 	fcoords = []
 	fcoords_append = fcoords.append
@@ -220,11 +182,7 @@ def X_vecs(cifname, direc, label):
 
 def bbcharges(cifname, direc):
 
-	path = os.path.join(direc, cifname)
-
-	with open(path, 'r') as cif:
-		cif = cif.read()
-		cif = filter(None, cif.split('\n'))
+	cif = SOURCE.read_lines(direc, cifname)
 
 	charges = []
 	charges_append = charges.append
@@ -240,11 +198,7 @@ def bbcharges(cifname, direc):
 
 def calc_edge_len(cifname, direc):
 
-	path = os.path.join(direc, cifname)
-
-	with open(path, 'r') as cif:
-		cif = cif.read()
-		cif = filter(None, cif.split('\n'))
+	cif = SOURCE.read_lines(direc, cifname)
 
 	fcoords = []
 	fcoords_append = fcoords.append
@@ -286,11 +240,7 @@ def calc_edge_len(cifname, direc):
 
 def cncalc(cifname, direc):
 
-	path = os.path.join(direc, cifname)
-
-	with open(path, 'r') as cif:
-		cif = cif.read()
-		cif = filter(None, cif.split('\n'))
+	cif = SOURCE.read_lines(direc, cifname)
 	
 	cn = 0
 	nc = 0

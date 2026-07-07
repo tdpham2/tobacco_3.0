@@ -1,0 +1,46 @@
+data_image0
+_cell_length_a       30.0
+_cell_length_b       30.0
+_cell_length_c       30.0
+_cell_angle_alpha    90.0
+_cell_angle_beta     90.0
+_cell_angle_gamma    90.0
+
+_space_group_name_H-M_alt    "P 1"
+_space_group_IT_number       1
+
+loop_
+  _space_group_symop_operation_xyz
+  'x, y, z'
+
+
+loop_
+  _atom_site_label
+  _atom_site_type_symbol
+  _atom_site_fract_x
+  _atom_site_fract_y
+  _atom_site_fract_z
+  _atom_site_occupancy
+O1      O     0.54201470 0.47541082 0.46866130  1.0000
+O2      O     0.47182516 0.49008032 0.45074534  1.0000
+C3      C     0.50388290 0.49004801 0.47682301  1.0000
+O4      O     0.45798530 0.52458918 0.53133870  1.0000
+O5      O     0.52817484 0.50991968 0.54925466  1.0000
+C6      C     0.49611710 0.50995199 0.52317699  1.0000
+X7      Fr    0.535095  0.492665  0.508958      1.0000
+X8      Fr    0.464905  0.507335  0.491042      1.0000
+loop_
+_geom_bond_atom_site_label_1
+_geom_bond_atom_site_label_2
+_geom_bond_distance
+_geom_bond_site_symmetry_2
+_ccdc_geom_bond_type
+O1     C3     1.24956 .     S
+O2     C3     1.23975 .     S
+C3     C6     1.53123 .     S
+O4     C6     1.24956 .     S
+O5     C6     1.23975 .     S
+O1     X7     1.3325   .     S
+O2     X8     1.3325  .     S
+O4     X8     1.3325  .     S
+O5     X7     1.3325  .     S

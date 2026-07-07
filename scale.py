@@ -119,10 +119,12 @@ def scale(all_SBU_coords,a,b,c,ang_alpha,ang_beta,ang_gamma,max_le,num_vertices,
 
 		if OPT_METHOD == 'L-BFGS-B':
 
+			# MODIFIED 2026-07-07: dropped options={'disp':False}. scipy 1.18+
+			# deprecated/removed the L-BFGS-B 'disp'/'iprint' options (emitting
+			# OptimizeWarning); False is the default, so removal is equivalent.
 			res = minimize(objective, init_variables, args=(ncra,ncca,alpha,num_edges,num_vertices,Bstar_inv,all_SBU_ip),
 						   method='L-BFGS-B',
 						   bounds=bounds,
-						   options={'disp':False},
 						   callback=callbackF)
 
 		elif OPT_METHOD == 'differential_evolution':
