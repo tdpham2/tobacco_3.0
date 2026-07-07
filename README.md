@@ -30,20 +30,47 @@ conda install numpy
 conda install networkx
 conda install scipy
 ```
-Once these are installed, you can clone or download the repository and start running ToBaCCo. Please note that only certain versions of these packages have been tested. Specifically, for Python 2.7 
-the tested versions are numpy=1.14.2, networkx=2.2, and scipy=1.1.0. For Python 3.7 the tested versions are numpy=1.19.1 and numpy=1.15.4, networkx=2.2 and networkx=2.5, and scipy=1.1.0, scipy=1.3.1, and scipy=1.5.2. 
+The conda instructions above are the original setup notes. As of 3.1 the
+recommended path is to `pip install` the package (see **Install as a package**
+below), which pulls in the dependencies for you. Please note that only certain
+versions of these packages have been tested. Specifically, for Python 2.7 the
+tested versions are numpy=1.14.2, networkx=2.2, and scipy=1.1.0. For Python 3.7
+the tested versions are numpy=1.19.1 and numpy=1.15.4, networkx=2.2 and
+networkx=2.5, and scipy=1.1.0, scipy=1.3.1, and scipy=1.5.2. 
 
+
+# Install as a package (recommended)
+As of 3.1, ToBaCCo is a real, importable package (`tobacco3`). Install it once
+and use it from any directory — no need to `cd` into the source tree:
+```
+pip install -e .          # editable/dev install from the repo
+# or
+pip install .             # regular install
+```
+Dependencies (`numpy`, `networkx`, `scipy`, `matplotlib`) are installed
+automatically.
+
+> **Upgrading from a pre-3.1 checkout?** The old flat modules moved into the
+> `tobacco3/` package, so bare imports like `import api` / `python tobacco.py`
+> no longer work. See [`MIGRATION.md`](MIGRATION.md) for the one-line fix (the
+> short version: `import X` → `from tobacco3 import X`).
 
 # Usage
 
-## Command line (unchanged)
-Execute the tobacco.py file to run ToBaCCo:
+## Command line
+After installing, run ToBaCCo via the `tobacco` console command (or
+`python -m tobacco3.tobacco`):
 ```
-python tobacco.py
+tobacco
 ```
-Reads `templates/`, `nodes/`, `edges/` from the current directory and writes to
-`output_cifs/`. For more details on ToBaCCo inputs, outputs, and configuration
-see the ToBaCCo_manual.pdf included with the repository.
+With no arguments it reads `templates/`, `nodes/`, `edges/` from the current
+directory and writes to `output_cifs/` (the classic behavior). You can also
+point at explicit directories:
+```
+tobacco --templates TEMPLATES --nodes NODES --edges EDGES --out OUT
+```
+For more details on ToBaCCo inputs, outputs, and configuration see the
+ToBaCCo_manual.pdf included with the repository.
 
 ## Programmatic API (in-memory, no working-directory layout required)
 This modified distribution adds an importable, filesystem-independent API. It
@@ -51,8 +78,7 @@ returns the generated structures as objects instead of writing files, so it can
 be driven programmatically (e.g. by an agent) from any directory:
 
 ```python
-from api import generate_mof, BuildingBlock, Template
-from config import TobaccoConfig
+from tobacco3 import generate_mof, BuildingBlock, Template, TobaccoConfig
 
 results = generate_mof(
     template=Template.from_cif("templates/dmc.cif"),      # path or Template object
@@ -71,11 +97,6 @@ for r in results:
 `generate_mof` runs entirely in memory (no files created). Building blocks and
 templates may be passed as `.cif` file paths or as `BuildingBlock`/`Template`
 objects. See `CHANGELOG.md` for the full list of modifications.
-
-Install as a package (optional):
-```
-pip install -e .          # then `import api`, or the `tobacco` console command
-```
 
 # License
 GNU General Public License v3 (see the LICENSE file). This is a **modified**

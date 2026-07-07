@@ -10,10 +10,13 @@ remain licensed under GPLv3.
 - **Changed** the flat top-level modules into a real package `tobacco3/`. The
   pipeline and API modules (`api`, `config`, `cif_io`, `scale`, `place_bbs`,
   `Bio`, ...) now live under `tobacco3/` with a package `__init__.py` and
-  relative (`from .module import ...`) imports. **Breaking** for anyone who
-  imported the flat modules directly (e.g. `import api`); use
-  `from tobacco3 import generate_mof, TobaccoConfig` instead. Generic module
-  names no longer pollute the global top-level namespace.
+  relative (`from .module import ...`) imports. Generic module names no longer
+  pollute the global top-level namespace.
+- **Migration** (external code only): old flat imports were intentionally
+  removed. The one-line rule — public symbols `import X` → `from tobacco3
+  import X`; internal modules `from mod import Y` → `from tobacco3.mod import Y`.
+  The full old→new map for all 20 modules is in [`MIGRATION.md`](MIGRATION.md).
+  Most callers only need `from tobacco3 import generate_mof, TobaccoConfig`.
 - **Changed** `pyproject.toml` from an explicit `py-modules` list to
   `[tool.setuptools.packages.find] include = ["tobacco3*"]`; console script is
   now `tobacco3.tobacco:_cli_main`; version bumped to `3.1.0`.
