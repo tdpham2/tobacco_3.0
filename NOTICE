@@ -1,0 +1,26 @@
+ToBaCCo 3.0 — Topologically Based Crystal Constructor
+Original work Copyright (C) 2019  Ryther Anderson
+Original authors: Ryther Anderson, Yamil Colón, Diego Gómez-Gualdrón
+Upstream: https://github.com/tobacco-mofs/tobacco_3.0
+
+This program is free software licensed under the GNU General Public License
+version 3 (GPLv3). See the LICENSE file for the full license text.
+
+--------------------------------------------------------------------------
+MODIFICATIONS
+--------------------------------------------------------------------------
+
+This is a MODIFIED distribution of ToBaCCo 3.0. In accordance with GPLv3
+section 5(a), modified files carry prominent notices stating that they were
+changed and the date of change. A summary of modifications is maintained in
+CHANGELOG.md.
+
+The overall goal of these modifications is to expose ToBaCCo's structure-
+generation pipeline as an importable, filesystem-independent Python API
+(suitable for programmatic / agent-driven use) while preserving the original
+command-line workflow (`python tobacco.py`) and the scientific behavior of
+the generator.
+
+Third-party components:
+  - Bio.py contains the SVDSuperimposer from Biopython
+    (Copyright (C) 2002, Thomas Hamelryck), used under the Biopython license.

@@ -1,0 +1,64 @@
+# Copyright (C) 2026  (ToBaCCo modifications) — GPLv3 (see LICENSE)
+#
+# NEW FILE (2026-07-07): makes the modified ToBaCCo pip-installable and
+# importable without cd-ing into the source directory. The project keeps its
+# historical flat-module layout, so modules are listed explicitly.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tobacco3"
+version = "3.0.1"
+description = "Topologically Based Crystal Constructor (ToBaCCo) — modified, with an importable, filesystem-independent API"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-3.0-or-later" }
+authors = [
+    { name = "Ryther Anderson" },
+    { name = "Yamil Colón" },
+    { name = "Diego Gómez-Gualdrón" },
+]
+dependencies = [
+    "numpy",
+    "networkx",
+    "scipy",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+tobacco = "tobacco:_cli_main"
+
+[tool.setuptools]
+# Historical flat layout: expose the pipeline modules and the new API modules.
+py-modules = [
+    "api",
+    "cif_io",
+    "config",
+    "configuration",
+    "tobacco",
+    "tobacco_utils",
+    "adjust_edges",
+    "bbcif_properties",
+    "Bio",
+    "ciftemplate2graph",
+    "cycle_cocyle",
+    "place_bbs",
+    "remove_dummy_atoms",
+    "remove_net_charge",
+    "SBU_geometry",
+    "scale",
+    "scale_animation",
+    "scaled_embedding2coords",
+    "vertex_edge_assign",
+    "write_cifs",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::FutureWarning",
+]

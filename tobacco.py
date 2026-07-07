@@ -13,6 +13,10 @@ from adjust_edges import adjust_edges
 from write_cifs import write_check_cif, write_cif, bond_connected_components, distance_search_bond, fix_bond_sym, merge_catenated_cifs
 from scale_animation import scaling_callback_animation, write_scaling_callback_animation, animate_objective_minimization
 
+# MODIFIED 2026-07-07: pluggable I/O seam; SOURCE/SINK default to the
+# filesystem, preserving the classic `python tobacco.py` behavior.
+from cif_io import SOURCE, SINK
+
 import configuration
 import os
 import re
@@ -89,7 +93,7 @@ def run_template(template):
 		TVT = sorted(TVT, key=lambda x:x[0], reverse=True)
 		TET = sorted(TET, reverse=True)
 
-		node_cns = [(cncalc(node, 'nodes'), node) for node in os.listdir('nodes')]
+		node_cns = [(cncalc(node, 'nodes'), node) for node in SOURCE.listdir('nodes')]
 
 		print('Number of vertices = ', len(TG.nodes()))
 		print('Number of edges = ', len(TG.edges()))
@@ -162,9 +166,9 @@ def run_template(template):
 		num_vertices = len(TG.nodes())
 	
 		if COMBINATORIAL_EDGE_ASSIGNMENT:
-			eas = list(itertools.product([e for e in os.listdir('edges')], repeat = len(TET)))
+			eas = list(itertools.product([e for e in SOURCE.listdir('edges')], repeat = len(TET)))
 		else:
-			edge_files = sorted([e for e in os.listdir('edges')])
+			edge_files = sorted([e for e in SOURCE.listdir('edges')])
 			eas = []
 			i = 0
 			while len(eas) < len(TET):
@@ -370,9 +374,11 @@ def run_template(template):
 					write_cif(fc_placed_all, fixed_bonds, scaled_params, sc_unit_cell, cifname, CHARGES)
 
 	if catenation and MERGE_CATENATED_NETS:
-		
+
 		print('merging catenated cifs...')
-		cat_cifs = glob.glob('output_cifs/*_CAT*.cif')
+		# MODIFIED 2026-07-07: operate over the I/O SINK (cifnames, not paths)
+		# so catenation merging works in-memory as well as on disk.
+		cat_cifs = SINK.glob('output_cifs', '*_CAT*.cif')
 
 		for comb in itertools.combinations(cat_cifs, cat_count):
 
@@ -388,7 +394,7 @@ def run_template(template):
 			merge_catenated_cifs(comb, CHARGES)
 
 		for cif in cat_cifs:
-			os.remove(cif)
+			SINK.remove('output_cifs', cif)
 
 def run_tobacco_serial(templates, CHARGES):
 
@@ -417,23 +423,29 @@ def run_tobacco_parallel(templates, CHARGES):
 	pool.close()
 	pool.join()
 
-if __name__ == '__main__':
+def _cli_main():
+	# MODIFIED 2026-07-07: extracted from the __main__ block so it can also
+	# serve as the `tobacco` console entry point (see pyproject.toml). Behavior
+	# is unchanged: read templates/nodes/edges from cwd, write to output_cifs/.
 
 	start_time = time.time()
-	
+
 	for d in ['templates', 'nodes', 'edges']:
 		try:
 			os.remove(os.path.join(d,'.DS_Store'))
 		except:
 			pass
-	
+
 	templates = sorted(os.listdir('templates'))
 
 	if RUN_PARALLEL:
 		run_tobacco_parallel(templates, CHARGES)
 	else:
 		run_tobacco_serial(templates, CHARGES)
-	
+
 	print('Normal termination of Tobacco_3.0 after')
 	print('--- %s seconds ---' % (time.time() - start_time))
 	print()
+
+if __name__ == '__main__':
+	_cli_main()

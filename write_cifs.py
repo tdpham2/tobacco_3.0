@@ -8,34 +8,16 @@ import datetime
 import networkx as nx
 from bbcif_properties import iscoord, isbond
 
-def nn(string):
-	return re.sub('[^a-zA-Z]','', string)
+# MODIFIED 2026-07-07: all CIF reads/writes go through the pluggable I/O seam
+# (cif_io.SOURCE / cif_io.SINK) so runs can be fully in-memory. Also split the
+# output writer into a pure render_cif(...) -> str plus a SINK.write, fixed the
+# os.join -> os.path.join typo in write_check_cif, and reworked the catenation
+# merge to operate over the sink instead of globbing/removing files on disk.
+from cif_io import SOURCE, SINK
 
-def nl(string):
-	return re.sub('[^0-9]','', string)
-
-def PBC3DF(c1, c2):
-    
-    diffa = c1[0] - c2[0]
-    diffb = c1[1] - c2[1]
-    diffc = c1[2] - c2[2]
-
-    if diffa > 0.5:
-        c2[0] = c2[0] + 1.0
-    elif diffa < -0.5:
-        c2[0] = c2[0] - 1.0
-    
-    if diffb > 0.5:
-        c2[1] = c2[1] + 1.0
-    elif diffb < -0.5:
-        c2[1] = c2[1] - 1.0
- 
-    if diffc > 0.5:
-        c2[2] = c2[2] + 1.0
-    elif diffc < -0.5:
-        c2[2] = c2[2] - 1.0
-    
-    return c2
+# MODIFIED 2026-07-07: nn/nl/PBC3DF moved to shared tobacco_utils and
+# re-exported here (scale_animation imports PBC3DF from this module).
+from tobacco_utils import nn, nl, PBC3DF
 
 def PBC3DF_sym(vec1, vec2):
 
@@ -83,60 +65,54 @@ def write_check_cif(template, placed_nodes, placed_edges, g, sp, sc_unit_cell):
 	sc_a,sc_b,sc_c,sc_alpha,sc_beta,sc_gamma = sp
 	q = 0
 
-	tpath = os.join('templates', template)
+	tcif = SOURCE.read_lines('templates', template)
 
-	with open(tpath, 'r') as tcif:
+	cname = str(g) + '_check_scaled_placed_' + template
 
-		tcif = tcif.read()
-		tcif = filter(None, tcif.split('\n'))
-
-	cpath = os.path.join('check_cifs', str(g) + '_check_scaled_placed_' + template)
-
-	with open(cpath, 'w') as check:
-		for line in tcif:
-			s = line.split()
-			if not isvert(s):
-				if '_cell_length_a' in line:
-					check.write('_cell_length_a   ' + str(sc_a))
-				elif '_cell_length_b' in line:
-					check.write('_cell_length_b   ' + str(sc_b))
-				elif '_cell_length_c' in line:
-					check.write('_cell_length_c   ' + str(sc_c))
-				elif '_cell_angle_alpha' in line:
-					check.write('_cell_angle_alpha   ' + str(sc_alpha))
-				elif '_cell_angle_beta' in line:
-					check.write('_cell_angle_beta   ' + str(sc_beta))
-				elif '_cell_angle_gamma' in line:
-					check.write('_cell_angle_gamma   ' + str(sc_gamma))
-				else:
-					check.write(line)
-				check.write('\n')
+	lines = []
+	for line in tcif:
+		s = line.split()
+		if not isvert(s):
+			if '_cell_length_a' in line:
+				lines.append('_cell_length_a   ' + str(sc_a))
+			elif '_cell_length_b' in line:
+				lines.append('_cell_length_b   ' + str(sc_b))
+			elif '_cell_length_c' in line:
+				lines.append('_cell_length_c   ' + str(sc_c))
+			elif '_cell_angle_alpha' in line:
+				lines.append('_cell_angle_alpha   ' + str(sc_alpha))
+			elif '_cell_angle_beta' in line:
+				lines.append('_cell_angle_beta   ' + str(sc_beta))
+			elif '_cell_angle_gamma' in line:
+				lines.append('_cell_angle_gamma   ' + str(sc_gamma))
 			else:
-				for n in placed_edges:
+				lines.append(line)
+		else:
+			for n in placed_edges:
 
-					q += 1
-					name = re.sub('[0-9]','',n[0])
-					if name == 'X':
-						name = 'C'
-					index = name + str(q)
-					vec = np.array(list(map(float,[n[1],n[2],n[3]])))
-					v = np.dot(np.linalg.inv(sc_unit_cell), vec)
-					check.write('{:>5}{:>5}{:>20}{:>20}{:>20}{:>12}{:>8}{:>8}'.format(index,name,v[0],v[1],v[2],'0.00000','Uiso','1.00'))
-					check.write('\n')
+				q += 1
+				name = re.sub('[0-9]','',n[0])
+				if name == 'X':
+					name = 'C'
+				index = name + str(q)
+				vec = np.array(list(map(float,[n[1],n[2],n[3]])))
+				v = np.dot(np.linalg.inv(sc_unit_cell), vec)
+				lines.append('{:>5}{:>5}{:>20}{:>20}{:>20}{:>12}{:>8}{:>8}'.format(index,name,v[0],v[1],v[2],'0.00000','Uiso','1.00'))
 
-				for n in placed_nodes:
+			for n in placed_nodes:
 
-					q += 1
-					name = re.sub('[0-9]','',n[0])
-					if name == 'X':
-						name = 'C'
-					index = name + str(q)
-					vec = np.array(list(map(float,[n[1],n[2],n[3]])))
-					v = np.dot(np.linalg.inv(sc_unit_cell), vec)
-					check.write('{:>5}{:>5}{:>20}{:>20}{:>20}{:>12}{:>8}{:>8}'.format(index,name,v[0],v[1],v[2],'0.00000','Uiso','1.00'))
-					check.write('\n')
+				q += 1
+				name = re.sub('[0-9]','',n[0])
+				if name == 'X':
+					name = 'C'
+				index = name + str(q)
+				vec = np.array(list(map(float,[n[1],n[2],n[3]])))
+				v = np.dot(np.linalg.inv(sc_unit_cell), vec)
+				lines.append('{:>5}{:>5}{:>20}{:>20}{:>20}{:>12}{:>8}{:>8}'.format(index,name,v[0],v[1],v[2],'0.00000','Uiso','1.00'))
 
-				break
+			break
+
+	SINK.write('check_cifs', cname, '\n'.join(lines) + '\n')
 
 def distance_search_bond(placed_all, bonds_all, sc_unit_cell, tol):
 
@@ -388,68 +364,77 @@ def fix_bond_sym(bonds_all,placed_all,sc_unit_cell):
 
 	return fixed_bonds
 
-def write_cif(placed_all, fixed_bonds, scaled_params, sc_unit_cell, cifname, charges, wrap_coords=True):
+def render_cif(placed_all, fixed_bonds, scaled_params, sc_unit_cell, cifname, charges, wrap_coords=True):
+	"""Build the CIF file contents as a string (no I/O).
+
+	MODIFIED 2026-07-07: extracted from write_cif so callers can obtain the
+	CIF text in memory (e.g. MofResult.cif_text) without writing to disk.
+	"""
 
 	sc_a,sc_b,sc_c,sc_alpha,sc_beta,sc_gamma = scaled_params
 
-	opath = os.path.join('output_cifs', cifname)
-	
-	with open(opath, 'w') as out:
-		out.write('data_' + cifname[0:-4] + '\n')
-		out.write('_audit_creation_date              ' + datetime.datetime.today().strftime('%Y-%m-%d') + '\n')
-		out.write("_audit_creation_method            'tobacco_3.0'" + '\n')
-		out.write("_symmetry_space_group_name_H-M    'P1'" + '\n')
-		out.write('_symmetry_Int_Tables_number       1' + '\n')
-		out.write('_symmetry_cell_setting            triclinic' + '\n')
-		out.write('loop_' + '\n')
-		out.write('_symmetry_equiv_pos_as_xyz' + '\n')
-		out.write('  x,y,z' + '\n')
-		out.write('_cell_length_a                    ' + str(sc_a) + '\n')
-		out.write('_cell_length_b                    ' + str(sc_b) + '\n')
-		out.write('_cell_length_c                    ' + str(sc_c) + '\n')
-		out.write('_cell_angle_alpha                 ' + str(sc_alpha) + '\n')
-		out.write('_cell_angle_beta                  ' + str(sc_beta) + '\n')
-		out.write('_cell_angle_gamma                 ' + str(sc_gamma) + '\n')
-		out.write('loop_' + '\n')
-		out.write('_atom_site_label' + '\n')
-		out.write('_atom_site_type_symbol' + '\n')
-		out.write('_atom_site_fract_x' + '\n')
-		out.write('_atom_site_fract_y' + '\n')
-		out.write('_atom_site_fract_z' + '\n')
+	out = []
+	out.append('data_' + cifname[0:-4])
+	out.append('_audit_creation_date              ' + datetime.datetime.today().strftime('%Y-%m-%d'))
+	out.append("_audit_creation_method            'tobacco_3.0'")
+	out.append("_symmetry_space_group_name_H-M    'P1'")
+	out.append('_symmetry_Int_Tables_number       1')
+	out.append('_symmetry_cell_setting            triclinic')
+	out.append('loop_')
+	out.append('_symmetry_equiv_pos_as_xyz')
+	out.append('  x,y,z')
+	out.append('_cell_length_a                    ' + str(sc_a))
+	out.append('_cell_length_b                    ' + str(sc_b))
+	out.append('_cell_length_c                    ' + str(sc_c))
+	out.append('_cell_angle_alpha                 ' + str(sc_alpha))
+	out.append('_cell_angle_beta                  ' + str(sc_beta))
+	out.append('_cell_angle_gamma                 ' + str(sc_gamma))
+	out.append('loop_')
+	out.append('_atom_site_label')
+	out.append('_atom_site_type_symbol')
+	out.append('_atom_site_fract_x')
+	out.append('_atom_site_fract_y')
+	out.append('_atom_site_fract_z')
+	if charges:
+		out.append('_atom_site_charge')
+
+	for l in placed_all:
+
+		vec = list(map(float, l[1:4]))
+		cvec = np.dot(np.linalg.inv(sc_unit_cell), vec)
+
+		if wrap_coords:
+			cvec = np.mod(cvec, 1) # makes sure that all fractional coordinates are in [0,1]
+
 		if charges:
-			out.write('_atom_site_charge' + '\n')
+			out.append('{:7} {:>4} {:>15} {:>15} {:>15} {:>15}'.format(l[0], re.sub('[0-9]','',l[0]), "%.10f" % np.round(cvec[0],10), "%.10f" % np.round(cvec[1],10), "%.10f" % np.round(cvec[2],10), l[4]))
+		else:
+			out.append('{:7} {:>4} {:>15} {:>15} {:>15}'.format(l[0], re.sub('[0-9]','',l[0]), "%.10f" % np.round(cvec[0],10), "%.10f" % np.round(cvec[1],10), "%.10f" % np.round(cvec[2],10)))
 
-		for l in placed_all:
+	out.append('loop_')
+	out.append('_geom_bond_atom_site_label_1')
+	out.append('_geom_bond_atom_site_label_2')
+	out.append('_geom_bond_distance')
+	out.append('_geom_bond_site_symmetry_2')
+	out.append('_ccdc_geom_bond_type')
 
-			vec = list(map(float, l[1:4]))
-			cvec = np.dot(np.linalg.inv(sc_unit_cell), vec)
+	for e in fixed_bonds:
+		out.append('{:7} {:>7} {:>5} {:>7} {:>3}'.format(e[0], e[1], "%.3f" % float(e[2]), e[3], e[4]))
 
-			if wrap_coords:
-				cvec = np.mod(cvec, 1) # makes sure that all fractional coordinates are in [0,1]
+	return '\n'.join(out) + '\n'
 
-			if charges:
-				out.write('{:7} {:>4} {:>15} {:>15} {:>15} {:>15}'.format(l[0], re.sub('[0-9]','',l[0]), "%.10f" % np.round(cvec[0],10), "%.10f" % np.round(cvec[1],10), "%.10f" % np.round(cvec[2],10), l[4]))
-				out.write('\n')
-			else:
-				out.write('{:7} {:>4} {:>15} {:>15} {:>15}'.format(l[0], re.sub('[0-9]','',l[0]), "%.10f" % np.round(cvec[0],10), "%.10f" % np.round(cvec[1],10), "%.10f" % np.round(cvec[2],10)))
-				out.write('\n')
+def write_cif(placed_all, fixed_bonds, scaled_params, sc_unit_cell, cifname, charges, wrap_coords=True):
 
-		out.write('loop_' + '\n')
-		out.write('_geom_bond_atom_site_label_1' + '\n')
-		out.write('_geom_bond_atom_site_label_2' + '\n')
-		out.write('_geom_bond_distance' + '\n')
-		out.write('_geom_bond_site_symmetry_2' + '\n')
-		out.write('_ccdc_geom_bond_type' + '\n')
+	text = render_cif(placed_all, fixed_bonds, scaled_params, sc_unit_cell, cifname, charges, wrap_coords)
+	SINK.write('output_cifs', cifname, text)
 
-		for e in fixed_bonds:
-			out.write('{:7} {:>7} {:>5} {:>7} {:>3}'.format(e[0], e[1], "%.3f" % float(e[2]), e[3], e[4]))
-			out.write('\n')
+def cif_read_text(text, charges=False):
+	"""Parse CIF contents (string) into structural arrays.
 
-def cif_read(filename, charges=False):
-
-	with open(filename,'r') as f:
-		f = f.read()
-		f = filter(None, f.split('\n'))
+	MODIFIED 2026-07-07: split from cif_read so the catenation merge can parse
+	sink contents in memory. cif_read(filename) is kept as a filesystem wrapper.
+	"""
+	f = [ln for ln in text.split('\n') if ln]
 
 	names = []
 	elems = []
@@ -519,76 +504,87 @@ def cif_read(filename, charges=False):
 
 	return elems, names, ccoords, fcoords, charge_list, bonds, (a,b,c,alpha,beta,gamma), unit_cell
 
+def cif_read(filename, charges=False):
+	"""Filesystem wrapper around cif_read_text (unchanged public behavior)."""
+	with open(filename, 'r') as f:
+		return cif_read_text(f.read(), charges)
+
 def merge_catenated_cifs(comb, charges):
-	
-	all_read = [cif_read(cif) for cif in comb]
+	"""Merge catenated CIFs and write the result via the I/O SINK.
+
+	MODIFIED 2026-07-07: `comb` is now a tuple of output_cifs *cifnames* (not
+	filesystem paths). Inputs are read from and the merged result written to
+	the active SINK, so catenation works in-memory and no longer globs/removes
+	files on disk mid-run.
+	"""
+
+	all_read = [cif_read_text(SINK.read_text('output_cifs', cif)) for cif in comb]
 	natoms = [len(c[0]) for c in all_read]
 	a,b,c,alpha,beta,gamma = all_read[0][6]
-	
+
 	if len(set(natoms)) != 1:
 		raise ValueError('The number of atoms is not the same for the cifs:', comb)
 
 	cifname = comb[0][0:-9] + '.cif'
-	with open(cifname, 'w') as out:
 
-		out.write('data_' + cifname[0:-4] + '\n')
-		out.write('_audit_creation_date              ' + datetime.datetime.today().strftime('%Y-%m-%d') + '\n')
-		out.write("_audit_creation_method            'tobacco_3.0'" + '\n')
-		out.write("_symmetry_space_group_name_H-M    'P1'" + '\n')
-		out.write('_symmetry_Int_Tables_number       1' + '\n')
-		out.write('_symmetry_cell_setting            triclinic' + '\n')
-		out.write('loop_' + '\n')
-		out.write('_symmetry_equiv_pos_as_xyz' + '\n')
-		out.write('  x,y,z' + '\n')
-		out.write('_cell_length_a                    ' + str(a) + '\n')
-		out.write('_cell_length_b                    ' + str(b) + '\n')
-		out.write('_cell_length_c                    ' + str(c) + '\n')
-		out.write('_cell_angle_alpha                 ' + str(alpha) + '\n')
-		out.write('_cell_angle_beta                  ' + str(beta) + '\n')
-		out.write('_cell_angle_gamma                 ' + str(gamma) + '\n')
-		out.write('loop_' + '\n')
-		out.write('_atom_site_label' + '\n')
-		out.write('_atom_site_type_symbol' + '\n')
-		out.write('_atom_site_fract_x' + '\n')
-		out.write('_atom_site_fract_y' + '\n')
-		out.write('_atom_site_fract_z' + '\n')
+	out = []
+	out.append('data_' + cifname[0:-4])
+	out.append('_audit_creation_date              ' + datetime.datetime.today().strftime('%Y-%m-%d'))
+	out.append("_audit_creation_method            'tobacco_3.0'")
+	out.append("_symmetry_space_group_name_H-M    'P1'")
+	out.append('_symmetry_Int_Tables_number       1')
+	out.append('_symmetry_cell_setting            triclinic')
+	out.append('loop_')
+	out.append('_symmetry_equiv_pos_as_xyz')
+	out.append('  x,y,z')
+	out.append('_cell_length_a                    ' + str(a))
+	out.append('_cell_length_b                    ' + str(b))
+	out.append('_cell_length_c                    ' + str(c))
+	out.append('_cell_angle_alpha                 ' + str(alpha))
+	out.append('_cell_angle_beta                  ' + str(beta))
+	out.append('_cell_angle_gamma                 ' + str(gamma))
+	out.append('loop_')
+	out.append('_atom_site_label')
+	out.append('_atom_site_type_symbol')
+	out.append('_atom_site_fract_x')
+	out.append('_atom_site_fract_y')
+	out.append('_atom_site_fract_z')
+	if charges:
+		out.append('_atom_site_charge')
+
+	count = 0
+	for cif in all_read:
+
+		elems, names, ccoords, fcoords, charge_list, bonds, (a,b,c,alpha,beta,gamma), unit_cell = cif
+		shift = count*natoms[0]
+		count += 1
+		names = [nn(name) + str(int(nl(name)) + shift) for name in names]
+
 		if charges:
-			out.write('_atom_site_charge' + '\n')
+			for name, coord, chg in zip(names, fcoords, charge_list):
+				out.append('{:7} {:>4} {:>15.8f} {:>15.8f} {:>15.8f} {:>15.8f}'.format(name, nn(name), coord[0], coord[1], coord[2], chg))
+		else:
+			for name, coord in zip(names, fcoords):
+				out.append('{:7} {:>4} {:>15.8f} {:>15.8f} {:>15.8f}'.format(name, nn(name), coord[0], coord[1], coord[2]))
 
-		count = 0
-		for cif in all_read:
+	out.append('loop_')
+	out.append('_geom_bond_atom_site_label_1')
+	out.append('_geom_bond_atom_site_label_2')
+	out.append('_geom_bond_distance')
+	out.append('_geom_bond_site_symmetry_2')
+	out.append('_ccdc_geom_bond_type')
 
-			elems, names, ccoords, fcoords, charge_list, bonds, (a,b,c,alpha,beta,gamma), unit_cell = cif
-			shift = count*natoms[0]
-			count += 1
-			names = [nn(name) + str(int(nl(name)) + shift) for name in names]
+	count = 0
+	for cif in all_read:
 
-			if charges:
-				for name, coord, chg in zip(names, fcoords, charge_list):
-					out.write('{:7} {:>4} {:>15.8f} {:>15.8f} {:>15.8f} {:>15.8f}'.format(name, nn(name), coord[0], coord[1], coord[2], chg))
-					out.write('\n')
-			else:
-				for name, coord in zip(names, fcoords):
-					out.write('{:7} {:>4} {:>15.8f} {:>15.8f} {:>15.8f}'.format(name, nn(name), coord[0], coord[1], coord[2]))
-					out.write('\n')
+		elems, names, ccoords, fcoords, charge_list, bonds, (a,b,c,alpha,beta,gamma), unit_cell = cif
+		shift = count*natoms[0]
+		count += 1
+		bonds = [(nn(b[0]) + str(int(nl(b[0])) + shift), nn(b[1]) + str(int(nl(b[1])) + shift), b[2], b[3], b[4]) for b in bonds]
 
-		out.write('loop_' + '\n')
-		out.write('_geom_bond_atom_site_label_1' + '\n')
-		out.write('_geom_bond_atom_site_label_2' + '\n')
-		out.write('_geom_bond_distance' + '\n')
-		out.write('_geom_bond_site_symmetry_2' + '\n')
-		out.write('_ccdc_geom_bond_type' + '\n')
+		for bond in bonds:
+			out.append('{:7} {:>7} {:>5} {:>7} {:>3}'.format(*bond))
 
-		count = 0
-		for cif in all_read:
-
-			elems, names, ccoords, fcoords, charge_list, bonds, (a,b,c,alpha,beta,gamma), unit_cell = cif
-			shift = count*natoms[0]
-			count += 1
-			bonds = [(nn(b[0]) + str(int(nl(b[0])) + shift), nn(b[1]) + str(int(nl(b[1])) + shift), b[2], b[3], b[4]) for b in bonds]
-			
-			for bond in bonds:
-				out.write('{:7} {:>7} {:>5} {:>7} {:>3}'.format(*bond))
-				out.write('\n')
+	SINK.write('output_cifs', cifname, '\n'.join(out) + '\n')
 
 

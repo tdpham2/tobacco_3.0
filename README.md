@@ -35,11 +35,49 @@ the tested versions are numpy=1.14.2, networkx=2.2, and scipy=1.1.0. For Python 
 
 
 # Usage
+
+## Command line (unchanged)
 Execute the tobacco.py file to run ToBaCCo:
 ```
 python tobacco.py
 ```
-For more details on ToBaCCo inputs, outputs, and configuration see the ToBaCCo_manual.pdf included with the repository.
+Reads `templates/`, `nodes/`, `edges/` from the current directory and writes to
+`output_cifs/`. For more details on ToBaCCo inputs, outputs, and configuration
+see the ToBaCCo_manual.pdf included with the repository.
+
+## Programmatic API (in-memory, no working-directory layout required)
+This modified distribution adds an importable, filesystem-independent API. It
+returns the generated structures as objects instead of writing files, so it can
+be driven programmatically (e.g. by an agent) from any directory:
+
+```python
+from api import generate_mof, BuildingBlock, Template
+from config import TobaccoConfig
+
+results = generate_mof(
+    template=Template.from_cif("templates/dmc.cif"),      # path or Template object
+    nodes=[BuildingBlock.from_cif("nodes/4c_1Zn_Ch.cif"),
+           BuildingBlock.from_cif("nodes/triazole.cif")],
+    edges=[BuildingBlock.from_cif("edges/ntn_edge.cif")],
+    config=TobaccoConfig(),                                # per-call options
+)
+
+for r in results:
+    print(r.cifname, "bond_check_passed:", r.bond_check_passed, "atoms:", r.n_atoms)
+    print(r.cif_text)          # CIF contents in memory
+    # r.write("out_dir")       # optional: persist to disk
+```
+
+`generate_mof` runs entirely in memory (no files created). Building blocks and
+templates may be passed as `.cif` file paths or as `BuildingBlock`/`Template`
+objects. See `CHANGELOG.md` for the full list of modifications.
+
+Install as a package (optional):
+```
+pip install -e .          # then `import api`, or the `tobacco` console command
+```
 
 # License
-GNU General Public License (can be viewed in the LICENSE file included in this repository)
+GNU General Public License v3 (see the LICENSE file). This is a **modified**
+distribution of ToBaCCo 3.0; modifications are recorded in `CHANGELOG.md` and
+summarized in `NOTICE` (GPLv3 §5). Original work © 2019 Ryther Anderson.

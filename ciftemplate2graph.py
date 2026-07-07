@@ -4,6 +4,10 @@ import os
 import numpy as np
 import networkx as nx
 
+# MODIFIED 2026-07-07: template CIF is read via the pluggable I/O seam
+# (cif_io.SOURCE) so templates need not live on disk. Default unchanged.
+from cif_io import SOURCE
+
 vertices = ('V' , 'Er', 'Ti', 'Ce', 'S',
 			'H' , 'He', 'Li', 'Be', 'B',
 			'C' , 'N' , 'O' , 'F' , 'Ne',
@@ -22,11 +26,8 @@ def isfloat(value):
 	except ValueError:
 		return False
 
-def nn(string):
-	return re.sub('[^a-zA-Z]','', string)
-
-def nl(string):
-	return re.sub('[^0-9]','', string)
+# MODIFIED 2026-07-07: nn/nl/PBC3DF moved to shared tobacco_utils.
+from tobacco_utils import nn, nl, PBC3DF
 
 def isvert(line):
 	"""
@@ -48,36 +49,9 @@ def isedge(line):
 		else:
 			return False
 
-def PBC3DF(c1, c2):
-
-    diffa = c1[0] - c2[0]
-    diffb = c1[1] - c2[1]
-    diffc = c1[2] - c2[2]
-
-    if diffa > 0.5:
-        c2[0] = c2[0] + 1.0
-    elif diffa < -0.5:
-        c2[0] = c2[0] - 1.0
-    
-    if diffb > 0.5:
-        c2[1] = c2[1] + 1.0
-    elif diffb < -0.5:
-        c2[1] = c2[1] - 1.0
- 
-    if diffc > 0.5:
-        c2[2] = c2[2] + 1.0
-    elif diffc < -0.5:
-        c2[2] = c2[2] - 1.0
-    
-    return c2
-
 def ct2g(cifname):
 
-	path = os.path.join('templates', cifname)
-
-	with open(path, 'r') as template:
-		template = template.read()
-		template = list(filter(None, template.split('\n')))
+	template = SOURCE.read_lines('templates', cifname)
 
 	G = nx.MultiGraph()
 
