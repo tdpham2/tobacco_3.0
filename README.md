@@ -98,6 +98,40 @@ for r in results:
 templates may be passed as `.cif` file paths or as `BuildingBlock`/`Template`
 objects. See `CHANGELOG.md` for the full list of modifications.
 
+## Parallel construction
+
+Independent builds are embarrassingly parallel. `generate_mofs` runs a batch of
+`MofJob`s across a process pool (`n_jobs=None` uses all CPUs, `n_jobs=1` runs
+in-process for easy debugging):
+
+```python
+from tobacco3 import generate_mofs, MofJob, Template, BuildingBlock, TobaccoConfig
+
+jobs = [
+    MofJob(template=Template.from_cif("templates/dmc.cif"),
+           nodes=[BuildingBlock.from_cif("nodes/4c_1Zn_Ch.cif"),
+                  BuildingBlock.from_cif("nodes/triazole.cif")],
+           edges=[BuildingBlock.from_cif("edges/ntn_edge.cif")],
+           config=TobaccoConfig(),
+           label="dmc-run"),
+    # ... more jobs
+]
+
+for batch in generate_mofs(jobs, n_jobs=4):          # one MofBatchResult per job
+    if batch.ok:
+        for r in batch.results:
+            print(batch.label, r.cifname, r.bond_check_passed)
+    else:
+        print(batch.label, "FAILED:", batch.error)   # failures are isolated
+```
+
+Results come back in job order; a job that raises is captured in its
+`MofBatchResult.error` instead of aborting the batch.
+
+The classic CLI can also parallelize over templates by setting `RUN_PARALLEL`
+in `configuration.py`; it now honors custom `--templates/--nodes/--edges/--out`
+paths.
+
 # License
 GNU General Public License v3 (see the LICENSE file). This is a **modified**
 distribution of ToBaCCo 3.0; modifications are recorded in `CHANGELOG.md` and
