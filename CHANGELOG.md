@@ -4,6 +4,27 @@ This is a modified distribution of ToBaCCo 3.0 (original © 2019 Ryther Anderson
 GPLv3). Per GPLv3 §5(a), changes are recorded here with dates. All modifications
 remain licensed under GPLv3.
 
+## 3.1.0 — parallel construction
+
+### 2026-07-07 (parallel MOF construction)
+- **Added** a programmatic batch API `generate_mofs(jobs, n_jobs=None)` and a
+  `MofJob` input dataclass to `tobacco3/api.py` (exported from `tobacco3`).
+  Each job is one independent build (a template + nodes + edges + optional
+  `TobaccoConfig`); jobs run across a `concurrent.futures.ProcessPoolExecutor`
+  (`n_jobs=None`→`os.cpu_count()`, `n_jobs=1`→in-process). Inputs are coerced to
+  CIF text in the parent so every job is picklable under `spawn`; each build runs
+  hermetically via the existing per-call `MemCifSource`/`MemCifSink`. Returns one
+  `MofBatchResult` per job (label, results, error) in input order; a job that
+  raises is isolated and reported rather than killing the batch.
+- **Fixed** the CLI `RUN_PARALLEL` path so it now works with custom
+  `--templates/--nodes/--edges/--out` paths. Workers run a top-level
+  `_run_template_worker` that re-installs the I/O seam from plain-dict roots
+  (`set_source`/`set_sink`) inside each process, so spawned workers no longer
+  depend on inheriting the parent's runtime source/sink. Replaced the
+  fire-and-forget `Pool.map_async` with a `ProcessPoolExecutor` that waits on
+  futures and reports per-template failures. Removed the `SystemExit` guard that
+  previously rejected non-default paths.
+
 ## 3.1.0 — package refactor
 
 ### 2026-07-07 (importable package layout)

@@ -10,7 +10,15 @@
 #     from tobacco3 import generate_mof, TobaccoConfig
 """Topologically Based Crystal Constructor (ToBaCCo) — importable package."""
 
-from .api import generate_mof, BuildingBlock, Template, MofResult
+from .api import (
+    generate_mof,
+    generate_mofs,
+    BuildingBlock,
+    Template,
+    MofJob,
+    MofResult,
+    MofBatchResult,
+)
 from .config import TobaccoConfig
 from .cif_io import (
     use_io,
@@ -24,9 +32,12 @@ from .cif_io import (
 
 __all__ = [
     "generate_mof",
+    "generate_mofs",
     "BuildingBlock",
     "Template",
+    "MofJob",
     "MofResult",
+    "MofBatchResult",
     "TobaccoConfig",
     "use_io",
     "set_source",

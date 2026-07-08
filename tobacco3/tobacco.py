@@ -414,14 +414,41 @@ def run_tobacco_serial(templates, CHARGES):
 		for template in templates:
 			run_template(template)
 
-def run_tobacco_parallel(templates, CHARGES):
-	
-	print('running parallel on', multiprocessing.cpu_count(), 'processors...')
-	args = [template  for template in templates]
-	pool = multiprocessing.Pool(multiprocessing.cpu_count())
-	pool.map_async(run_template, args) 
-	pool.close()
-	pool.join()
+def _run_template_worker(template, source_roots, sink_roots):
+	# MODIFIED 2026-07-07: top-level (picklable) worker that re-establishes the
+	# I/O seam inside the worker process. multiprocessing 'spawn' (macOS/Windows)
+	# re-imports this module with the default filesystem roots, so the source/sink
+	# installed in the parent's _cli_main are NOT inherited. Re-installing them
+	# here from the plain-dict roots is what lets parallel runs honor custom
+	# --templates/--nodes/--edges/--out paths.
+	set_source(DirCifSource(roots=source_roots))
+	set_sink(DirCifSink(roots=sink_roots))
+	run_template(template)
+	return template
+
+def run_tobacco_parallel(templates, source_roots, sink_roots, n_workers=None):
+
+	from concurrent.futures import ProcessPoolExecutor
+
+	if n_workers is None:
+		n_workers = multiprocessing.cpu_count()
+	print('running parallel on', n_workers, 'processors...')
+
+	with ProcessPoolExecutor(max_workers=n_workers) as ex:
+		futures = {ex.submit(_run_template_worker, t, source_roots, sink_roots): t
+				   for t in templates}
+		for fut in futures:
+			template = futures[fut]
+			try:
+				fut.result()
+			except Exception as e:
+				print()
+				print('*****************************************************************')
+				print('ERROR for template :', template)
+				print('error message:', e)
+				print('continuing to next template...')
+				print('*****************************************************************')
+				print()
 
 def _cli_main(argv=None):
 	# MODIFIED 2026-07-07: extracted from the __main__ block so it can also
@@ -447,9 +474,10 @@ def _cli_main(argv=None):
 	args = parser.parse_args(argv)
 
 	# Route inputs/outputs to the chosen directories via the I/O seam.
-	roots = {'templates': args.templates, 'nodes': args.nodes, 'edges': args.edges}
-	set_source(DirCifSource(roots=roots))
-	set_sink(DirCifSink(roots={'output_cifs': args.out, 'check_cifs': args.out}))
+	source_roots = {'templates': args.templates, 'nodes': args.nodes, 'edges': args.edges}
+	sink_roots = {'output_cifs': args.out, 'check_cifs': args.out}
+	set_source(DirCifSource(roots=source_roots))
+	set_sink(DirCifSink(roots=sink_roots))
 
 	start_time = time.time()
 
@@ -462,20 +490,11 @@ def _cli_main(argv=None):
 	templates = sorted(SOURCE.listdir('templates'))
 
 	if RUN_PARALLEL:
-		# NOTE: multiprocessing workers (spawn on macOS/Windows) re-import this
-		# module with the default filesystem roots and do NOT inherit the
-		# set_source/set_sink installed above. Parallel runs therefore only
-		# honor custom --templates/--nodes/--edges/--out paths that coincide
-		# with the cwd layout. Non-default paths require the serial path.
-		non_default = (args.templates, args.nodes, args.edges, args.out) != (
-			'templates', 'nodes', 'edges', 'output_cifs')
-		if non_default:
-			raise SystemExit(
-				"RUN_PARALLEL does not support custom --templates/--nodes/"
-				"--edges/--out paths (worker processes cannot see them). "
-				"Set RUN_PARALLEL=False or run from a directory using the "
-				"default ./templates ./nodes ./edges ./output_cifs layout.")
-		run_tobacco_parallel(templates, CHARGES)
+		# Custom --templates/--nodes/--edges/--out paths are supported: each
+		# worker re-installs the I/O seam from source_roots/sink_roots (see
+		# _run_template_worker), so it no longer matters that spawned workers
+		# don't inherit the parent's set_source/set_sink.
+		run_tobacco_parallel(templates, source_roots, sink_roots)
 	else:
 		run_tobacco_serial(templates, CHARGES)
 
